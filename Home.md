@@ -88,27 +88,379 @@ show collections
 db.dropDatabase()
 ```
 
-### Sample Data Structure
+### Sample Data - Insert Collections
+
+#### Products Collection
 
 ```javascript
-// Products Collection
-{
-  "_id": ObjectId("..."),
-  "name": "Laptop",
-  "brand": "Dell",
-  "category": "Electronics",
-  "price": 45000,
-  "stock": 25,
-  "tags": ["computer", "business"],
-  "ratings": {
-    "average": 4.5,
-    "count": 120
+db.products.insertMany([
+  {
+    name: "Laptop",
+    brand: "Dell",
+    category: "Electronics",
+    price: 45000,
+    stock: 25,
+    tags: ["computer", "business"],
+    ratings: { average: 4.5, count: 120 },
+    specifications: { ram: "16GB", storage: "512GB SSD", processor: "Intel i7" }
   },
-  "specifications": {
-    "ram": "16GB",
-    "storage": "512GB SSD"
+  {
+    name: "Wireless Mouse",
+    brand: "Logitech",
+    category: "Accessories",
+    price: 1200,
+    stock: 150,
+    tags: ["wireless", "office"],
+    ratings: { average: 4.3, count: 89 },
+    specifications: { connectivity: "Bluetooth", battery: "AA" }
+  },
+  {
+    name: "Gaming Keyboard",
+    brand: "Razer",
+    category: "Accessories",
+    price: 5500,
+    stock: 45,
+    tags: ["gaming", "rgb", "mechanical"],
+    ratings: { average: 4.7, count: 230 },
+    specifications: { type: "Mechanical", backlight: "RGB" }
+  },
+  {
+    name: "4K Monitor",
+    brand: "Samsung",
+    category: "Electronics",
+    price: 28000,
+    stock: 30,
+    tags: ["display", "4k", "professional"],
+    ratings: { average: 4.6, count: 156 },
+    specifications: { size: "27 inch", resolution: "3840x2160", panelType: "IPS" }
+  },
+  {
+    name: "USB-C Hub",
+    brand: "Anker",
+    category: "Accessories",
+    price: 2500,
+    stock: 200,
+    tags: ["adapter", "usb-c", "multiport"],
+    ratings: { average: 4.4, count: 312 },
+    specifications: { ports: "7-in-1", hdmi: true, ethernet: true }
+  },
+  {
+    name: "Smartphone",
+    brand: "Samsung",
+    category: "Electronics",
+    price: 35000,
+    stock: 60,
+    tags: ["mobile", "5g", "android"],
+    ratings: { average: 4.5, count: 450 },
+    specifications: { ram: "8GB", storage: "128GB", camera: "48MP" }
   }
-}
+])
+```
+
+#### Customers Collection
+
+```javascript
+db.customers.insertMany([
+  {
+    name: "Rahul Sharma",
+    email: "rahul.sharma@email.com",
+    phone: "9876543210",
+    address: {
+      street: "123 MG Road",
+      city: "Mumbai",
+      state: "Maharashtra",
+      pincode: "400001"
+    },
+    registeredDate: new Date("2023-05-15"),
+    orders: 5,
+    totalSpent: 125000
+  },
+  {
+    name: "Priya Patel",
+    email: "priya.patel@email.com",
+    phone: "9876543211",
+    address: {
+      street: "456 Park Street",
+      city: "Pune",
+      state: "Maharashtra",
+      pincode: "411001"
+    },
+    registeredDate: new Date("2023-08-20"),
+    orders: 3,
+    totalSpent: 68000
+  },
+  {
+    name: "Amit Kumar",
+    email: "amit.kumar@email.com",
+    phone: "9876543212",
+    address: {
+      street: "789 Ring Road",
+      city: "Delhi",
+      state: "Delhi",
+      pincode: "110001"
+    },
+    registeredDate: new Date("2024-01-10"),
+    orders: 8,
+    totalSpent: 210000
+  },
+  {
+    name: "Sneha Desai",
+    email: "sneha.desai@email.com",
+    phone: "9876543213",
+    address: {
+      street: "321 Lake View",
+      city: "Bangalore",
+      state: "Karnataka",
+      pincode: "560001"
+    },
+    registeredDate: new Date("2023-11-05"),
+    orders: 2,
+    totalSpent: 52000
+  },
+  {
+    name: "Vikram Singh",
+    email: "vikram.singh@email.com",
+    phone: "9876543214",
+    address: {
+      street: "654 Mall Road",
+      city: "Jaipur",
+      state: "Rajasthan",
+      pincode: "302001"
+    },
+    registeredDate: new Date("2023-06-30"),
+    orders: 12,
+    totalSpent: 350000
+  }
+])
+```
+
+#### Orders Collection
+
+```javascript
+db.orders.insertMany([
+  {
+    orderId: "ORD001",
+    customerId: ObjectId("..."), // Use actual customer _id
+    orderDate: new Date("2024-01-15"),
+    status: "delivered",
+    items: [
+      { productName: "Laptop", quantity: 1, price: 45000 },
+      { productName: "Wireless Mouse", quantity: 2, price: 1200 }
+    ],
+    totalAmount: 47400,
+    shippingAddress: {
+      street: "123 MG Road",
+      city: "Mumbai",
+      state: "Maharashtra",
+      pincode: "400001"
+    },
+    paymentMethod: "Credit Card"
+  },
+  {
+    orderId: "ORD002",
+    customerId: ObjectId("..."),
+    orderDate: new Date("2024-01-18"),
+    status: "shipped",
+    items: [
+      { productName: "4K Monitor", quantity: 1, price: 28000 },
+      { productName: "USB-C Hub", quantity: 1, price: 2500 }
+    ],
+    totalAmount: 30500,
+    shippingAddress: {
+      street: "456 Park Street",
+      city: "Pune",
+      state: "Maharashtra",
+      pincode: "411001"
+    },
+    paymentMethod: "UPI"
+  },
+  {
+    orderId: "ORD003",
+    customerId: ObjectId("..."),
+    orderDate: new Date("2024-01-20"),
+    status: "processing",
+    items: [
+      { productName: "Gaming Keyboard", quantity: 1, price: 5500 },
+      { productName: "Wireless Mouse", quantity: 1, price: 1200 }
+    ],
+    totalAmount: 6700,
+    shippingAddress: {
+      street: "789 Ring Road",
+      city: "Delhi",
+      state: "Delhi",
+      pincode: "110001"
+    },
+    paymentMethod: "Debit Card"
+  },
+  {
+    orderId: "ORD004",
+    customerId: ObjectId("..."),
+    orderDate: new Date("2024-01-22"),
+    status: "delivered",
+    items: [
+      { productName: "Smartphone", quantity: 1, price: 35000 }
+    ],
+    totalAmount: 35000,
+    shippingAddress: {
+      street: "321 Lake View",
+      city: "Bangalore",
+      state: "Karnataka",
+      pincode: "560001"
+    },
+    paymentMethod: "Cash on Delivery"
+  },
+  {
+    orderId: "ORD005",
+    customerId: ObjectId("..."),
+    orderDate: new Date("2024-01-25"),
+    status: "cancelled",
+    items: [
+      { productName: "Laptop", quantity: 1, price: 45000 },
+      { productName: "Gaming Keyboard", quantity: 1, price: 5500 }
+    ],
+    totalAmount: 50500,
+    shippingAddress: {
+      street: "654 Mall Road",
+      city: "Jaipur",
+      state: "Rajasthan",
+      pincode: "302001"
+    },
+    paymentMethod: "Net Banking",
+    cancellationReason: "Changed mind"
+  },
+  {
+    orderId: "ORD006",
+    customerId: ObjectId("..."),
+    orderDate: new Date("2024-01-28"),
+    status: "delivered",
+    items: [
+      { productName: "4K Monitor", quantity: 2, price: 28000 },
+      { productName: "USB-C Hub", quantity: 2, price: 2500 }
+    ],
+    totalAmount: 61000,
+    shippingAddress: {
+      street: "789 Ring Road",
+      city: "Delhi",
+      state: "Delhi",
+      pincode: "110001"
+    },
+    paymentMethod: "Credit Card"
+  }
+])
+```
+
+#### Reviews Collection
+
+```javascript
+db.reviews.insertMany([
+  {
+    productName: "Laptop",
+    customerId: ObjectId("..."),
+    customerName: "Rahul Sharma",
+    rating: 5,
+    comment: "Excellent laptop for work and gaming. Fast performance!",
+    verified: true,
+    helpful: 23,
+    reviewDate: new Date("2024-01-20")
+  },
+  {
+    productName: "Wireless Mouse",
+    customerId: ObjectId("..."),
+    customerName: "Priya Patel",
+    rating: 4,
+    comment: "Good mouse, comfortable grip. Battery life could be better.",
+    verified: true,
+    helpful: 12,
+    reviewDate: new Date("2024-01-22")
+  },
+  {
+    productName: "Gaming Keyboard",
+    customerId: ObjectId("..."),
+    customerName: "Amit Kumar",
+    rating: 5,
+    comment: "Best keyboard for gaming! RGB lighting is amazing.",
+    verified: true,
+    helpful: 45,
+    reviewDate: new Date("2024-01-25")
+  },
+  {
+    productName: "4K Monitor",
+    customerId: ObjectId("..."),
+    customerName: "Sneha Desai",
+    rating: 5,
+    comment: "Crystal clear display. Perfect for video editing work.",
+    verified: true,
+    helpful: 34,
+    reviewDate: new Date("2024-01-26")
+  },
+  {
+    productName: "Smartphone",
+    customerId: ObjectId("..."),
+    customerName: "Vikram Singh",
+    rating: 4,
+    comment: "Great phone with good camera quality. Value for money.",
+    verified: true,
+    helpful: 28,
+    reviewDate: new Date("2024-01-27")
+  },
+  {
+    productName: "Laptop",
+    customerId: ObjectId("..."),
+    customerName: "Amit Kumar",
+    rating: 4,
+    comment: "Solid performance but gets a bit hot during heavy tasks.",
+    verified: true,
+    helpful: 15,
+    reviewDate: new Date("2024-01-29")
+  }
+])
+```
+
+#### Categories Collection
+
+```javascript
+db.categories.insertMany([
+  {
+    categoryName: "Electronics",
+    description: "Electronic devices and gadgets",
+    subcategories: ["Laptops", "Smartphones", "Monitors", "Tablets"],
+    featured: true,
+    productCount: 3,
+    imageUrl: "/images/electronics.jpg"
+  },
+  {
+    categoryName: "Accessories",
+    description: "Computer and mobile accessories",
+    subcategories: ["Mouse", "Keyboards", "Cables", "Hubs", "Cases"],
+    featured: true,
+    productCount: 3,
+    imageUrl: "/images/accessories.jpg"
+  },
+  {
+    categoryName: "Gaming",
+    description: "Gaming hardware and peripherals",
+    subcategories: ["Gaming Laptops", "Gaming Keyboards", "Gaming Mouse", "Headsets"],
+    featured: true,
+    productCount: 1,
+    imageUrl: "/images/gaming.jpg"
+  },
+  {
+    categoryName: "Audio",
+    description: "Audio devices and sound systems",
+    subcategories: ["Headphones", "Speakers", "Soundbars", "Microphones"],
+    featured: false,
+    productCount: 0,
+    imageUrl: "/images/audio.jpg"
+  },
+  {
+    categoryName: "Smart Home",
+    description: "Smart home devices and automation",
+    subcategories: ["Smart Lights", "Smart Speakers", "Security Cameras", "Thermostats"],
+    featured: false,
+    productCount: 0,
+    imageUrl: "/images/smarthome.jpg"
+  }
+])
 ```
 
 ---

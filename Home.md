@@ -3,12 +3,13 @@
 ## Table of Contents
 1. [[Setup & Installation](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#setup--installation)](#setup--installation)
 2. [[MongoDB Basics](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#mongodb-basics)](#mongodb-basics)
-3. [[CRUD Operations](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#crud-operations)](#crud-operations)
-4. [[Query Operators](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#query-operators)](#query-operators)
-5. [[Aggregation Framework](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#aggregation-framework)](#aggregation-framework)
-6. [[Advanced Aggregation](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#advanced-aggregation)](#advanced-aggregation)
-7. [[Indexing & Performance](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#indexing--performance)](#indexing--performance)
-8. [[Practice Problems](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#practice-problems)](#practice-problems)
+3. [[Sample Data Setup](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#sample-data-setup)](#sample-data-setup)
+4. [[CRUD Operations](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#crud-operations)](#crud-operations)
+5. [[Query Operators](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#query-operators)](#query-operators)
+6. [[Aggregation Framework](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#aggregation-framework)](#aggregation-framework)
+7. [[Advanced Aggregation](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#advanced-aggregation)](#advanced-aggregation)
+8. [[Indexing & Performance](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#indexing--performance)](#indexing--performance)
+9. [[Practice Problems](https://claude.ai/chat/8f73a845-e707-4f6d-b7bb-14a312d4fddb#practice-problems)](#practice-problems)
 
 ---
 
@@ -67,7 +68,9 @@ MongoDB Compass is the official GUI for MongoDB. It provides:
 
 ---
 
-## MongoDB Basics
+## Sample Data Setup
+
+Before starting with operations, let's insert sample data into 5 different collections. This will help us practice joins, aggregations, and complex queries.
 
 ### Basic Commands
 
@@ -156,6 +159,22 @@ db.products.insertMany([
   }
 ])
 ```
+
+**Note:** After inserting data, you can get the actual `_id` values for customers and use them in orders collection by running:
+```javascript
+// Get customer IDs
+db.customers.find({}, { _id: 1, name: 1 })
+
+// Then update orders with actual customer ObjectIds
+db.orders.updateOne(
+  { orderId: "ORD001" },
+  { $set: { customerId: ObjectId("actual_id_here") } }
+)
+```
+
+---
+
+## MongoDB Basics
 
 #### Customers Collection
 
@@ -950,23 +969,27 @@ db.products.aggregate([
 ### $unwind - Deconstruct Arrays
 
 ```javascript
-// Sample data with orders
-db.orders.insertOne({
-  orderId: "ORD001",
-  customer: "John Doe",
-  items: [
-    { product: "Laptop", quantity: 1, price: 45000 },
-    { product: "Mouse", quantity: 2, price: 1200 }
-  ],
-  total: 47400
-})
-
-// Unwind items array
+// Unwind order items
 db.orders.aggregate([
   { $unwind: "$items" }
 ])
 
-// Result will be separate documents for each item
+// Result: Each item becomes a separate document
+// Before: 1 order with 2 items
+// After: 2 documents, one for each item
+
+// Practical example: Find all products ordered
+db.orders.aggregate([
+  { $unwind: "$items" },
+  {
+    $group: {
+      _id: "$items.productName",
+      totalQuantity: { $sum: "$items.quantity" },
+      totalRevenue: { $sum: { $multiply: ["$items.quantity", "$items.price"] } }
+    }
+  },
+  { $sort: { totalRevenue: -1 } }
+])
 ```
 
 ### $addFields - Add New Fields
@@ -995,50 +1018,65 @@ db.products.aggregate([
 ### $lookup - Join Collections
 
 ```javascript
-// Setup: Create orders collection
-db.orders.insertMany([
-  {
-    orderId: "ORD001",
-    customerId: "C001",
-    productId: ObjectId("..."),
-    quantity: 2,
-    orderDate: new Date("2024-01-15")
-  },
-  {
-    orderId: "ORD002",
-    customerId: "C002",
-    productId: ObjectId("..."),
-    quantity: 1,
-    orderDate: new Date("2024-01-16")
-  }
-])
-
-// Join orders with products
+// Join orders with products (using embedded items)
 db.orders.aggregate([
   {
     $lookup: {
-      from: "products",
-      localField: "productId",
+      from: "customers",
+      localField: "customerId",
       foreignField: "_id",
-      as: "productDetails"
+      as: "customerDetails"
+    }
+  },
+  { $unwind: "$customerDetails" },
+  {
+    $project: {
+      orderId: 1,
+      orderDate: 1,
+      totalAmount: 1,
+      customerName: "$customerDetails.name",
+      customerEmail: "$customerDetails.email"
     }
   }
 ])
 
-// With pipeline (advanced)
+// Join reviews with customers
+db.reviews.aggregate([
+  {
+    $lookup: {
+      from: "customers",
+      localField: "customerId",
+      foreignField: "_id",
+      as: "customer"
+    }
+  },
+  { $unwind: "$customer" },
+  {
+    $project: {
+      productName: 1,
+      rating: 1,
+      comment: 1,
+      customerName: "$customer.name",
+      customerCity: "$customer.address.city"
+    }
+  }
+])
+
+// With pipeline (advanced) - Get orders with product details
 db.orders.aggregate([
+  { $unwind: "$items" },
   {
     $lookup: {
       from: "products",
-      let: { prodId: "$productId" },
+      let: { prodName: "$items.productName" },
       pipeline: [
-        { $match: { $expr: { $eq: ["$_id", "$$prodId"] } } },
-        { $project: { name: 1, price: 1 } }
+        { $match: { $expr: { $eq: ["$name", "$prodName"] } } },
+        { $project: { name: 1, brand: 1, category: 1, ratings: 1 } }
       ],
-      as: "product"
+      as: "productInfo"
     }
   },
-  { $unwind: "$product" }
+  { $unwind: "$productInfo" }
 ])
 ```
 
@@ -1093,58 +1131,150 @@ db.products.aggregate([
 ### Complex Pipeline Example
 
 ```javascript
-// Find top-selling products by category
+// Customer Purchase Report with Product Categories
 db.orders.aggregate([
-  // Stage 1: Lookup product details
+  // Stage 1: Match only delivered orders
+  { $match: { status: "delivered" } },
+  
+  // Stage 2: Lookup customer information
+  {
+    $lookup: {
+      from: "customers",
+      localField: "customerId",
+      foreignField: "_id",
+      as: "customer"
+    }
+  },
+  { $unwind: "$customer" },
+  
+  // Stage 3: Unwind items to process each product
+  { $unwind: "$items" },
+  
+  // Stage 4: Lookup product details
   {
     $lookup: {
       from: "products",
-      localField: "productId",
-      foreignField: "_id",
+      localField: "items.productName",
+      foreignField: "name",
       as: "product"
     }
   },
-  
-  // Stage 2: Unwind product array
   { $unwind: "$product" },
   
-  // Stage 3: Add calculated fields
+  // Stage 5: Calculate item total
   {
     $addFields: {
-      orderValue: { $multiply: ["$quantity", "$product.price"] }
+      itemTotal: { $multiply: ["$items.quantity", "$items.price"] }
     }
   },
   
-  // Stage 4: Group by category
+  // Stage 6: Group by customer and category
   {
     $group: {
-      _id: "$product.category",
-      totalOrders: { $sum: 1 },
-      totalQuantity: { $sum: "$quantity" },
-      totalRevenue: { $sum: "$orderValue" }
+      _id: {
+        customerId: "$customer._id",
+        customerName: "$customer.name",
+        category: "$product.category"
+      },
+      totalSpent: { $sum: "$itemTotal" },
+      itemsPurchased: { $sum: "$items.quantity" },
+      orders: { $addToSet: "$orderId" }
     }
   },
   
-  // Stage 5: Sort by revenue
-  { $sort: { totalRevenue: -1 } },
+  // Stage 7: Reshape output
+  {
+    $project: {
+      _id: 0,
+      customerName: "$_id.customerName",
+      category: "$_id.category",
+      totalSpent: 1,
+      itemsPurchased: 1,
+      orderCount: { $size: "$orders" }
+    }
+  },
   
-  // Stage 6: Add rank
+  // Stage 8: Sort by spending
+  { $sort: { totalSpent: -1 } }
+])
+
+// Find top customers with their favorite categories
+db.customers.aggregate([
+  // Lookup all orders
+  {
+    $lookup: {
+      from: "orders",
+      localField: "_id",
+      foreignField: "customerId",
+      as: "customerOrders"
+    }
+  },
+  
+  // Filter customers with orders
+  { $match: { "customerOrders.0": { $exists: true } } },
+  
+  // Unwind orders and items
+  { $unwind: "$customerOrders" },
+  { $unwind: "$customerOrders.items" },
+  
+  // Lookup product category
+  {
+    $lookup: {
+      from: "products",
+      localField: "customerOrders.items.productName",
+      foreignField: "name",
+      as: "productInfo"
+    }
+  },
+  { $unwind: "$productInfo" },
+  
+  // Group by customer and category
   {
     $group: {
-      _id: null,
-      categories: { $push: "$$ROOT" }
+      _id: {
+        customerId: "$_id",
+        customerName: "$name",
+        category: "$productInfo.category"
+      },
+      categorySpending: { 
+        $sum: { 
+          $multiply: [
+            "$customerOrders.items.quantity",
+            "$customerOrders.items.price"
+          ]
+        }
+      }
     }
   },
+  
+  // Group again to find favorite category
   {
-    $unwind: { path: "$categories", includeArrayIndex: "rank" }
+    $sort: { categorySpending: -1 }
   },
   {
-    $addFields: {
-      "categories.rank": { $add: ["$rank", 1] }
+    $group: {
+      _id: "$_id.customerId",
+      customerName: { $first: "$_id.customerName" },
+      favoriteCategory: { $first: "$_id.category" },
+      maxSpending: { $first: "$categorySpending" },
+      allCategories: {
+        $push: {
+          category: "$_id.category",
+          spending: "$categorySpending"
+        }
+      }
     }
   },
+  
+  // Final projection
   {
-    $replaceRoot: { newRoot: "$categories" }
+    $project: {
+      _id: 0,
+      customerName: 1,
+      favoriteCategory: 1,
+      maxSpending: 1,
+      totalCategories: { $size: "$allCategories" }
+    }
   }
 ])
 ```
@@ -1305,36 +1435,31 @@ db.products.aggregate([
 </details>
 
 ### Problem 7: Lookup Practice
-**Task**: Create an orders collection and join it with products to show order details with product information.
+**Task**: Join orders with customers to show order details with customer information (name, email, city).
 
 <details>
 <summary>Solution</summary>
 
 ```javascript
-// First, create orders
-db.orders.insertMany([
-  { orderId: "ORD001", productName: "Laptop", quantity: 2, orderDate: new Date() },
-  { orderId: "ORD002", productName: "Mouse", quantity: 5, orderDate: new Date() }
-])
-
-// Join with products
 db.orders.aggregate([
   {
     $lookup: {
-      from: "products",
-      localField: "productName",
-      foreignField: "name",
-      as: "productInfo"
+      from: "customers",
+      localField: "customerId",
+      foreignField: "_id",
+      as: "customerInfo"
     }
   },
-  { $unwind: "$productInfo" },
+  { $unwind: "$customerInfo" },
   {
     $project: {
       orderId: 1,
-      quantity: 1,
-      productName: "$productInfo.name",
-      unitPrice: "$productInfo.price",
-      totalPrice: { $multiply: ["$quantity", "$productInfo.price"] }
+      orderDate: 1,
+      totalAmount: 1,
+      status: 1,
+      customerName: "$customerInfo.name",
+      customerEmail: "$customerInfo.email",
+      customerCity: "$customerInfo.address.city"
     }
   }
 ])
